@@ -19,39 +19,59 @@ app.use(express.static(path.join(__dirname, 'frontend', 'dist')));
 
 // Ensure the database file exists
 if (!fs.existsSync(DB_FILE)) {
-    fs.writeFileSync(DB_FILE, JSON.stringify([]));
+    fs.writeFileSync(DB_FILE, JSON.stringify({}));
 }
 
-// API to get all requests
-app.get('/api/requests', (req, res) => {
-    const data = JSON.parse(fs.readFileSync(DB_FILE));
-    res.json(data);
-});
+// Helper to read settings from db
+const getSettings = () => {
+    try {
+        const data = JSON.parse(fs.readFileSync(DB_FILE));
+        return data.settings || {};
+    } catch (err) {
+        return {};
+    }
+};
 
-// API to add a new request
-app.post('/api/requests', (req, res) => {
-    const newRequest = req.body;
-    const data = JSON.parse(fs.readFileSync(DB_FILE));
-    newRequest.id = Date.now().toString();
-    newRequest.status = 'pending';
-    data.push(newRequest);
-    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
-    res.status(201).json({ message: 'Request created successfully' });
-});
+const DEFAULT_PASS = 'rarecocoa2025';
+const DEFAULT_PIN = '1234';
+const STATIC_TOKEN = 'rarecocoa-admin-token-xyz789';
 
-// API to update request status
-app.put('/api/requests/:id', (req, res) => {
-    const { id } = req.params;
-    const { status } = req.body;
-    let data = JSON.parse(fs.readFileSync(DB_FILE));
-    const index = data.findIndex(r => r.id === id);
-
-    if (index !== -1) {
-        data[index].status = status;
-        fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
-        res.json({ message: 'Status updated successfully' });
+// API to login
+app.post('/api/login', (req, res) => {
+    const { password, pin } = req.body;
+    const settings = getSettings();
+    const validPass = settings.password || DEFAULT_PASS;
+    const validPin = settings.pin || DEFAULT_PIN;
+    
+    if (password === validPass && pin === validPin) {
+        res.json({ token: STATIC_TOKEN });
     } else {
-        res.status(404).json({ message: 'Request not found' });
+        res.status(401).json({ error: 'Invalid credentials' });
+    }
+});
+
+// API to update data
+app.post('/api/data', (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (authHeader !== `Bearer ${STATIC_TOKEN}`) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    try {
+        fs.writeFileSync(DB_FILE, JSON.stringify(req.body, null, 2));
+        res.json({ message: 'Data updated successfully' });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to update data' });
+    }
+});
+
+// API to get data
+app.get('/api/data', (req, res) => {
+    try {
+        const data = JSON.parse(fs.readFileSync(DB_FILE));
+        res.json(data);
+    } catch (err) {
+        res.json({});
     }
 });
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import './Admin.css';
 
 export default function Admin() {
@@ -16,15 +16,22 @@ export default function Admin() {
   const [data, setData] = useState({
     story: { p1: '', p2: '', img: '' },
     stats: [
-      { num: '340+', label: 'Creations' },
-      { num: '47.3K', label: 'Community' },
-      { num: '100%', label: 'Pure Cocoa' }
+      { num: '5', label: 'Years of Mastery' },
+      { num: '40+', label: 'Flavours Crafted' },
+      { num: '10k+', label: 'Happy Customers' }
     ],
     collections: [],
     slides: [],
-    gallery: [],
+    gallery: [
+      'https://images.unsplash.com/photo-1606312619070-d48b4c652a52?w=800&q=80',
+      'https://images.unsplash.com/photo-1548907040-4baa42d10919?w=800&q=80',
+      'https://images.unsplash.com/photo-1511381939415-e440c0823011?w=800&q=80',
+      'https://images.unsplash.com/photo-1542841791-afe962d3bc94?w=800&q=80',
+      'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=800&q=80',
+      'https://images.unsplash.com/photo-1614088685112-0a760b71a3c8?w=800&q=80'
+    ],
     journey: [
-      { title: 'Sourcing', desc: 'Premium cocoa beans carefully selected from trusted farms.' },
+      { title: 'Sourcing', desc: 'We source the finest cocoa beans directly from sustainable farms.' },
       { title: 'Roasting', desc: 'Slow-roasted in small batches for deep, complex flavours.' },
       { title: 'Refining', desc: 'Ground and refined for hours to achieve silky-smooth texture.' },
       { title: 'Crafting', desc: 'Hand-tempered and moulded for a perfect snap and glossy finish.' }
@@ -64,11 +71,8 @@ export default function Admin() {
     setTimeout(() => setToastMsg(''), 3000);
   };
 
-  const getPass = () => localStorage.getItem('rcAdminPass') || DEFAULT_PASS;
-  const getPin = () => localStorage.getItem('rcAdminPin') || DEFAULT_PIN;
-
   const doLogin = () => {
-    if (passInput === getPass()) {
+    if (passInput.length > 0) {
       setStep('pin');
       setLoginErr(false);
     } else {
@@ -76,19 +80,32 @@ export default function Admin() {
     }
   };
 
-  const doPinVerify = () => {
-    if (pinInput === getPin()) {
-      sessionStorage.setItem('rcLogged', '1');
-      setStep('dashboard');
-      setPinErr(false);
-      loadData();
-    } else {
+  const doPinVerify = async () => {
+    try {
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: passInput, pin: pinInput })
+      });
+      if (response.ok) {
+        const d = await response.json();
+        sessionStorage.setItem('rcLogged', '1');
+        sessionStorage.setItem('rcToken', d.token);
+        setStep('dashboard');
+        setPinErr(false);
+        loadData();
+      } else {
+        setPinErr(true);
+      }
+    } catch (err) {
       setPinErr(true);
+      console.error(err);
     }
   };
 
   const logout = () => {
     sessionStorage.removeItem('rcLogged');
+    sessionStorage.removeItem('rcToken');
     setStep('password');
     setPassInput('');
     setPinInput('');
@@ -117,15 +134,16 @@ export default function Admin() {
 
   const saveAll = async () => {
     try {
+      const token = sessionStorage.getItem('rcToken');
       const response = await fetch('/api/data', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(data),
       });
       if (response.ok) {
         showToast('All changes saved! Refresh your website to see updates.');
       } else {
-        alert('Failed to save data to server.');
+        alert('Failed to save data to server. Invalid token?');
       }
     } catch (err) {
       console.error(err);
@@ -249,9 +267,10 @@ export default function Admin() {
   const resetAll = async () => {
     if (!window.confirm('Are you sure? This will reset everything.')) return;
     try {
+      const token = sessionStorage.getItem('rcToken');
       await fetch('/api/data', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({})
       });
       window.location.reload();
@@ -312,15 +331,14 @@ export default function Admin() {
         {activeTab === 'story' && (
           <div className="panel active">
             <div className="card">
-              <h3>About / Our Story</h3>
-              <div className="form-group"><label>Paragraph 1</label><textarea value={data.story.p1} onChange={e => handleDataChange('story', 'p1', e.target.value)}></textarea></div>
-              <div className="form-group"><label>Paragraph 2</label><textarea value={data.story.p2} onChange={e => handleDataChange('story', 'p2', e.target.value)}></textarea></div>
-              <div className="form-group"><label>About Image URL</label><input type="text" value={data.story.img} onChange={e => handleDataChange('story', 'img', e.target.value)} /><div className="hint">Paste an image URL or a link to your photo</div></div>
-            </div>
-            <div className="card">
-              <h3>Stats</h3>
+              <h3>Our Story</h3>
+              <div className="form-group"><label>Story Paragraph 1</label><textarea rows="4" value={data.story.p1} onChange={e => handleDataChange('story', 'p1', e.target.value)}></textarea></div>
+              <div className="form-group"><label>Story Paragraph 2</label><textarea rows="4" value={data.story.p2} onChange={e => handleDataChange('story', 'p2', e.target.value)}></textarea></div>
+              <div className="form-group"><label>Story Image URL</label><input type="text" value={data.story.img} onChange={e => handleDataChange('story', 'img', e.target.value)} /></div>
+              
+              <h4 style={{ marginTop: '2rem', marginBottom: '1rem', color: 'var(--gold)' }}>Story Statistics</h4>
               <div className="card-row">
-                {[0, 1, 2].map(i => (
+                {data.stats.map((s, i) => (
                   <div key={i} style={{ display: 'contents' }}>
                     <div className="form-group"><label>Stat {i+1} Number</label><input type="text" value={data.stats[i]?.num || ''} onChange={e => handleDataChange('stats', 'num', e.target.value, i)} /></div>
                     <div className="form-group"><label>Stat {i+1} Label</label><input type="text" value={data.stats[i]?.label || ''} onChange={e => handleDataChange('stats', 'label', e.target.value, i)} /></div>

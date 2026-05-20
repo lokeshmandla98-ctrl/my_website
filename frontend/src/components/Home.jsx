@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './Home.css';
 
 export default function Home() {
@@ -27,132 +27,107 @@ export default function Home() {
         setData(prev => ({ ...prev, ...d }));
       })
       .catch(err => console.error('Failed to load data:', err));
-  }, []);
 
-  useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
       
-      const hb = document.getElementById('heroBg');
-      if (hb && window.scrollY < window.innerHeight) {
-        hb.style.transform = `scale(1.1) translateY(${window.scrollY * 0.15}px)`;
+      // Reveal animations
+      const reveals = document.querySelectorAll('.reveal');
+      for (let i = 0; i < reveals.length; i++) {
+        const windowHeight = window.innerHeight;
+        const elementTop = reveals[i].getBoundingClientRect().top;
+        const elementVisible = 100;
+        if (elementTop < windowHeight - elementVisible) {
+          reveals[i].classList.add('active');
+        }
+      }
+
+      // Parallax hero background
+      const heroBg = document.getElementById('heroBg');
+      if (heroBg) {
+        heroBg.style.transform = `translateZ(-50px) scale(1.1) translateY(${window.scrollY * 0.3}px)`;
       }
     };
+
     window.addEventListener('scroll', handleScroll);
+    handleScroll();
+
+    // 3D Tilt effect
+    const tiltElements = document.querySelectorAll('.tilt-3d');
+    tiltElements.forEach(el => {
+      el.addEventListener('mousemove', (e) => {
+        const rect = el.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        const tiltX = (y - centerY) / 20;
+        const tiltY = (centerX - x) / 20;
+        el.style.transform = `perspective(1000px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale3d(1.02, 1.02, 1.02)`;
+      });
+      el.addEventListener('mouseleave', () => {
+        el.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+      });
+    });
+
+    // Particles
+    const particlesContainer = document.getElementById('particles');
+    if (particlesContainer && particlesContainer.children.length === 0) {
+      for (let i = 0; i < 30; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.style.left = `${Math.random() * 100}vw`;
+        p.style.animationDuration = `${Math.random() * 10 + 5}s`;
+        p.style.animationDelay = `${Math.random() * 5}s`;
+        p.style.opacity = Math.random() * 0.5 + 0.1;
+        const size = Math.random() * 4 + 1;
+        p.style.width = `${size}px`;
+        p.style.height = `${size}px`;
+        particlesContainer.appendChild(p);
+      }
+    }
+
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  useEffect(() => {
-    const obs = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('active');
-          obs.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.15 });
-
-    document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
-    
-    return () => obs.disconnect();
-  }, [data]);
-
-  // Tilt effect
-  useEffect(() => {
-    const elements = document.querySelectorAll('.tilt-3d');
-    const handleMouseMove = (e) => {
-      const el = e.currentTarget;
-      const rect = el.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-      const rotateX = ((y - centerY) / centerY) * -10;
-      const rotateY = ((x - centerX) / centerX) * 10;
-      el.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-    };
-    const handleMouseLeave = (e) => {
-      e.currentTarget.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)';
-    };
-
-    elements.forEach(el => {
-      el.addEventListener('mousemove', handleMouseMove);
-      el.addEventListener('mouseleave', handleMouseLeave);
-    });
-
-    return () => {
-      elements.forEach(el => {
-        el.removeEventListener('mousemove', handleMouseMove);
-        el.removeEventListener('mouseleave', handleMouseLeave);
-      });
-    };
-  });
-
-  // Particles
-  useEffect(() => {
-    const pc = document.getElementById('particles');
-    if (!pc) return;
-    pc.innerHTML = '';
-    for (let i = 0; i < 10; i++) {
-      const p = document.createElement('div');
-      p.className = 'particle';
-      const s = Math.random() * 3 + 1;
-      p.style.width = s + 'px';
-      p.style.height = s + 'px';
-      p.style.left = Math.random() * 100 + '%';
-      p.style.animationDuration = (Math.random() * 20 + 15) + 's';
-      p.style.animationDelay = (-Math.random() * 25) + 's';
-      pc.appendChild(p);
-    }
-  }, []);
-
-  // Slideshow
-  useEffect(() => {
-    startAutoPlay();
-    return () => stopAutoPlay();
-  }, [currentSlide, data.slides]);
-
   const startAutoPlay = () => {
-    stopAutoPlay();
-    if (data.slides && data.slides.length > 0) {
-      slideIntervalRef.current = setInterval(() => {
-        setCurrentSlide(prev => (prev + 1) >= data.slides.length ? 0 : prev + 1);
-      }, 4000);
-    }
+    if (slideIntervalRef.current) clearInterval(slideIntervalRef.current);
+    if (!data.slides || data.slides.length <= 1) return;
+    slideIntervalRef.current = setInterval(() => {
+      setCurrentSlide(prev => (prev + 1) % data.slides.length);
+    }, 4000);
   };
 
   const stopAutoPlay = () => {
     if (slideIntervalRef.current) clearInterval(slideIntervalRef.current);
   };
 
+  useEffect(() => {
+    startAutoPlay();
+    return stopAutoPlay;
+  }, [data.slides]);
+
   const goToSlide = (n) => {
-    let target = n;
-    if (target < 0) target = data.slides.length - 1;
-    if (target >= data.slides.length) target = 0;
-    setCurrentSlide(target);
+    if (!data.slides || data.slides.length === 0) return;
+    let next = n;
+    if (n < 0) next = data.slides.length - 1;
+    if (n >= data.slides.length) next = 0;
+    setCurrentSlide(next);
+    startAutoPlay();
   };
-
-  const defaultGallery = [
-    'https://i.ibb.co/k2XjSHfN/1.jpg','https://i.ibb.co/dshQfHsB/1.jpg','https://i.ibb.co/DDCHH4m4/1.jpg',
-    'https://i.ibb.co/7t6Fr7B3/1.jpg','https://i.ibb.co/QvYWsSzh/1.jpg','https://i.ibb.co/v6F2RYH4/1.jpg',
-    'https://i.ibb.co/nsS5ZXJQ/1.jpg','https://i.ibb.co/bg8bC5R3/1.jpg','https://i.ibb.co/pB9p3Yn5/1.jpg',
-    'https://i.ibb.co/HTXQ63W2/1.jpg','https://i.ibb.co/xKQ268bn/1.jpg','https://i.ibb.co/jvRwXYpY/1.jpg',
-    'https://i.ibb.co/TqWkQ6HP/1.jpg','https://i.ibb.co/NnsJdkd7/1.jpg','https://i.ibb.co/nqBMjQfZ/1.jpg',
-    'https://i.ibb.co/M0XpRtK/1.jpg','https://i.ibb.co/r2dWT9qz/1.jpg','https://i.ibb.co/mCxxLmfy/1.jpg',
-    'https://i.ibb.co/qLNHq5NT/1.jpg'
-  ];
-
-  const galleryImages = (data.gallery && data.gallery.length) ? data.gallery : defaultGallery;
 
   const handleGalleryClick = (e) => {
-    const el = e.currentTarget;
-    const isExpanded = el.classList.contains('expanded');
-    document.querySelectorAll('.gallery-item-admin').forEach(item => item.classList.remove('expanded'));
-    if (!isExpanded) {
-      el.classList.add('expanded');
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    e.target.closest('.gallery-item-admin')?.classList.toggle('expanded');
   };
+
+  const galleryImages = data.gallery && data.gallery.length > 0 ? data.gallery : [
+    'https://images.unsplash.com/photo-1606312619070-d48b4c652a52?w=800&q=80',
+    'https://images.unsplash.com/photo-1548907040-4baa42d10919?w=800&q=80',
+    'https://images.unsplash.com/photo-1511381939415-e440c0823011?w=800&q=80',
+    'https://images.unsplash.com/photo-1542841791-afe962d3bc94?w=800&q=80',
+    'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=800&q=80',
+    'https://images.unsplash.com/photo-1614088685112-0a760b71a3c8?w=800&q=80'
+  ];
 
   return (
     <>
@@ -434,6 +409,9 @@ export default function Home() {
       <footer>
         <a href="#" className="nav-logo">{data.titles?.brand || 'Rare Cocoa™'}</a>
         <p>© 2025 Rare Cocoa. All rights reserved.</p>
+        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
+          Created by lokeshmandla98@gmail.com
+        </p>
       </footer>
     </>
   );
