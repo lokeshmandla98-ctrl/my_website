@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import './Awareness.css';
 
-export default function Awareness() {
+export default function Awareness({ onBackClick }) {
   return (
     <div className="awareness-container">
       <header className="awareness-header">
@@ -40,7 +40,11 @@ export default function Awareness() {
 
         <div className="action-area">
           <p>Quitting smoking lowers your risk for smoking-related diseases and can add years to your life.</p>
-          <Link to="/" className="back-btn">RETURN TO HOME</Link>
+          {onBackClick ? (
+             <button onClick={onBackClick} className="back-btn cursor-pointer">RETURN TO HOME</button>
+          ) : (
+             <Link to="/" className="back-btn">RETURN TO HOME</Link>
+          )}
         </div>
       </main>
     </div>
