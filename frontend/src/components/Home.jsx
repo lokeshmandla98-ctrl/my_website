@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import './Home.css';
 
 export default function Home() {
@@ -23,6 +24,14 @@ export default function Home() {
       <header className="marlboro-header">
         <h1>MARLBORO</h1>
         <p className="subtitle">THE HARD TRUTH</p>
+
+        <div className="warning-banner-container">
+          <Link to="/awareness" className="warning-button">
+            <span className="warning-icon">⚠</span>
+            WARNING: READ ABOUT THE FATAL CONSEQUENCES OF SMOKING
+            <span className="warning-icon">⚠</span>
+          </Link>
+        </div>
       </header>
 
       <main className="marlboro-main">

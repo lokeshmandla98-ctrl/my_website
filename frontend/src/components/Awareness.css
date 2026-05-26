@@ -1,0 +1,112 @@
+/* Awareness Page Styles */
+.awareness-container {
+  min-height: 100vh;
+  background-color: #fcebeb; /* very light red/pink warning background */
+  color: #111;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  padding: 40px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.awareness-header {
+  border: 8px solid #000;
+  padding: 20px 40px;
+  text-align: center;
+  max-width: 800px;
+  width: 100%;
+  margin-bottom: 40px;
+  background-color: #fff;
+}
+
+.awareness-header h1 {
+  font-size: 2.5rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  margin: 0;
+  letter-spacing: 2px;
+}
+
+.awareness-main {
+  max-width: 900px;
+  width: 100%;
+}
+
+.danger-section {
+  text-align: center;
+  margin-bottom: 50px;
+}
+
+.danger-section h2 {
+  font-size: 2rem;
+  color: #d30000;
+  margin-bottom: 20px;
+}
+
+.danger-section p {
+  font-size: 1.2rem;
+  line-height: 1.6;
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.effects-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  margin-bottom: 50px;
+}
+
+@media (min-width: 768px) {
+  .effects-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.effect-card {
+  background-color: #fff;
+  border-left: 5px solid #d30000;
+  padding: 25px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.effect-card h3 {
+  margin-top: 0;
+  color: #d30000;
+  font-size: 1.4rem;
+}
+
+.effect-card p {
+  line-height: 1.5;
+  margin-bottom: 0;
+}
+
+.action-area {
+  text-align: center;
+  margin-top: 40px;
+  padding-top: 40px;
+  border-top: 1px solid #ccc;
+}
+
+.action-area p {
+  font-size: 1.2rem;
+  font-weight: bold;
+  margin-bottom: 30px;
+}
+
+.back-btn {
+  display: inline-block;
+  background-color: #000;
+  color: #fff;
+  text-decoration: none;
+  padding: 15px 30px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  border-radius: 4px;
+  transition: background-color 0.3s;
+}
+
+.back-btn:hover {
+  background-color: #d30000;
+}

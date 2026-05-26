@@ -86,6 +86,42 @@ body {
   padding-bottom: 20px;
 }
 
+.warning-banner-container {
+  margin-top: 30px;
+  display: flex;
+  justify-content: center;
+}
+
+.warning-button {
+  display: inline-flex;
+  align-items: center;
+  background-color: #ffd700; /* Jarring yellow */
+  color: #000;
+  font-weight: 900;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding: 15px 30px;
+  border: 4px solid #000;
+  border-radius: 4px;
+  letter-spacing: 1px;
+  font-size: 1.1rem;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+}
+
+.warning-button:hover {
+  background-color: #ff0000; /* Turns red on hover */
+  color: #fff;
+  border-color: #ff0000;
+  transform: scale(1.05);
+  box-shadow: 0 6px 20px rgba(255, 0, 0, 0.5);
+}
+
+.warning-icon {
+  font-size: 1.5rem;
+  margin: 0 10px;
+}
+
 .marlboro-header h1 {
   font-size: 4rem;
   font-weight: 900;
