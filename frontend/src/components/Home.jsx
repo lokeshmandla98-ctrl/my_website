@@ -1,418 +1,173 @@
-import React, { useState, useEffect, useRef } from 'react';
-import './Home.css';
+import React, { useState, useRef, useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Sun, Moon, ShieldAlert, ChevronLeft, ChevronRight } from 'lucide-react';
+
+import ThreeCanvas, { VARIANTS } from './ThreeCanvas';
+import BrandShowcase from './BrandShowcase';
+import Calculator from './Calculator';
+import AudioEngine from './AudioEngine';
+import Awareness from './Awareness';
+import { LoadingScreen, AwarenessTransition } from './Utils';
 
 export default function Home() {
-  const [data, setData] = useState({
-    titles: {},
-    story: {},
-    stats: [],
-    collections: [],
-    slides: [],
-    gallery: [],
-    journey: [],
-    contact: {}
-  });
+  const [activeVariant, setActiveVariant] = useState(VARIANTS[0]);
+  const [pageState, setPageState] = useState("showcase");
+  const [targetPageState, setTargetPageState] = useState("showcase");
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDarkMode, setIsDarkMode] = useState(true);
 
-  const [activeCol, setActiveCol] = useState(0);
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [isNavOpen, setIsNavOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  const slideIntervalRef = useRef(null);
+  const topSliderRef = useRef(null);
 
   useEffect(() => {
-    fetch('/api/data')
-      .then(res => res.json())
-      .then(d => {
-        setData(prev => ({ ...prev, ...d }));
-      })
-      .catch(err => console.error('Failed to load data:', err));
-
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-      
-      // Reveal animations
-      const reveals = document.querySelectorAll('.reveal');
-      for (let i = 0; i < reveals.length; i++) {
-        const windowHeight = window.innerHeight;
-        const elementTop = reveals[i].getBoundingClientRect().top;
-        const elementVisible = 100;
-        if (elementTop < windowHeight - elementVisible) {
-          reveals[i].classList.add('active');
-        }
-      }
-
-      // Parallax hero background
-      const heroBg = document.getElementById('heroBg');
-      if (heroBg) {
-        heroBg.style.transform = `translateZ(-50px) scale(1.1) translateY(${window.scrollY * 0.3}px)`;
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    handleScroll();
-
-    // 3D Tilt effect
-    const tiltElements = document.querySelectorAll('.tilt-3d');
-    tiltElements.forEach(el => {
-      el.addEventListener('mousemove', (e) => {
-        const rect = el.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        const centerX = rect.width / 2;
-        const centerY = rect.height / 2;
-        const tiltX = (y - centerY) / 20;
-        const tiltY = (centerX - x) / 20;
-        el.style.transform = `perspective(1000px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale3d(1.02, 1.02, 1.02)`;
-      });
-      el.addEventListener('mouseleave', () => {
-        el.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
-      });
-    });
-
-    // Particles
-    const particlesContainer = document.getElementById('particles');
-    if (particlesContainer && particlesContainer.children.length === 0) {
-      for (let i = 0; i < 30; i++) {
-        const p = document.createElement('div');
-        p.className = 'particle';
-        p.style.left = `${Math.random() * 100}vw`;
-        p.style.animationDuration = `${Math.random() * 10 + 5}s`;
-        p.style.animationDelay = `${Math.random() * 5}s`;
-        p.style.opacity = Math.random() * 0.5 + 0.1;
-        const size = Math.random() * 4 + 1;
-        p.style.width = `${size}px`;
-        p.style.height = `${size}px`;
-        particlesContainer.appendChild(p);
-      }
+    if (isDarkMode) {
+      document.body.classList.remove('light-mode');
+    } else {
+      document.body.classList.add('light-mode');
     }
+  }, [isDarkMode]);
 
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  const toggleTheme = () => setIsDarkMode(!isDarkMode);
 
-  const startAutoPlay = () => {
-    if (slideIntervalRef.current) clearInterval(slideIntervalRef.current);
-    if (!data.slides || data.slides.length <= 1) return;
-    slideIntervalRef.current = setInterval(() => {
-      setCurrentSlide(prev => (prev + 1) % data.slides.length);
-    }, 4000);
+  const handleTransitionToAwareness = () => {
+    setTargetPageState("awareness");
+    setIsTransitioning(true);
   };
 
-  const stopAutoPlay = () => {
-    if (slideIntervalRef.current) clearInterval(slideIntervalRef.current);
+  const handleTransitionToShowcase = () => {
+    setTargetPageState("showcase");
+    setIsTransitioning(true);
   };
 
-  useEffect(() => {
-    startAutoPlay();
-    return stopAutoPlay;
-  }, [data.slides]);
-
-  const goToSlide = (n) => {
-    if (!data.slides || data.slides.length === 0) return;
-    let next = n;
-    if (n < 0) next = data.slides.length - 1;
-    if (n >= data.slides.length) next = 0;
-    setCurrentSlide(next);
-    startAutoPlay();
+  const handleTransitionPeak = () => {
+    setPageState(targetPageState);
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
 
-  const handleGalleryClick = (e) => {
-    e.target.closest('.gallery-item-admin')?.classList.toggle('expanded');
+  const handleTransitionComplete = () => {
+    setIsTransitioning(false);
   };
 
-  const galleryImages = data.gallery && data.gallery.length > 0 ? data.gallery : [
-    'https://images.unsplash.com/photo-1606312619070-d48b4c652a52?w=800&q=80',
-    'https://images.unsplash.com/photo-1548907040-4baa42d10919?w=800&q=80',
-    'https://images.unsplash.com/photo-1511381939415-e440c0823011?w=800&q=80',
-    'https://images.unsplash.com/photo-1542841791-afe962d3bc94?w=800&q=80',
-    'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=800&q=80',
-    'https://images.unsplash.com/photo-1614088685112-0a760b71a3c8?w=800&q=80'
-  ];
+  const handleTopSliderScroll = (direction) => {
+    if (topSliderRef.current) {
+      const { scrollLeft } = topSliderRef.current;
+      const scrollTo = direction === "left" ? scrollLeft - 200 : scrollLeft + 200;
+      topSliderRef.current.scrollTo({ left: scrollTo, behavior: "smooth" });
+    }
+  };
 
   return (
-    <>
-      <nav id="navbar" className={scrolled ? 'scrolled' : ''}>
-        <a href="#" className="nav-logo">{data.titles?.brand || 'Rare Cocoa™'}</a>
-        <ul className={`nav-links ${isNavOpen ? 'open' : ''}`}>
-          <li><a href="#about" onClick={() => setIsNavOpen(false)}>About</a></li>
-          <li><a href="#collections" onClick={() => setIsNavOpen(false)}>Menu</a></li>
-          <li><a href="#products" onClick={() => setIsNavOpen(false)}>Products</a></li>
-          <li><a href="#process" onClick={() => setIsNavOpen(false)}>Process</a></li>
-          <li><a href="#gallery" onClick={() => setIsNavOpen(false)}>Gallery</a></li>
-          <li><a href="#contact" onClick={() => setIsNavOpen(false)}>Contact</a></li>
-        </ul>
-        <button className="nav-toggle" onClick={() => setIsNavOpen(!isNavOpen)} aria-label="Menu">
-          <span></span><span></span><span></span>
-        </button>
-      </nav>
-
-      <div className="particles" id="particles"></div>
-
-      <section className="hero" id="hero">
-        <div className="hero-bg" id="heroBg"></div>
-        <div className="hero-overlay"></div>
-        <div className="hero-content tilt-3d">
-          <span className="hero-badge tilt-3d-inner">{data.titles?.hero_badge || 'Farm to Bar • Vijayawada'}</span>
-          <h1 className="tilt-3d-inner" dangerouslySetInnerHTML={{ __html: data.titles?.hero || 'The <em>Soul</em> of Chocolate' }}></h1>
-          <p className="hero-sub tilt-3d-inner">Crafted by one hand — Pure, artisanal, farm-to-bar chocolate made with passion.</p>
-          <div className="hero-cta tilt-3d-inner">
-            <a href="#products" className="btn btn-primary">Explore Products</a>
-            <a href="#about" className="btn btn-outline">Our Story</a>
-          </div>
-        </div>
-        <div className="scroll-indicator"><span>Scroll</span><div className="scroll-line"></div></div>
-      </section>
-
-      <section id="about">
-        <div className="about">
-          <div className="about-img reveal tilt-3d">
-            <img className="tilt-3d-inner" src={data.story?.img || "https://images.unsplash.com/photo-1599599810769-bcde5a160d32?w=800&q=80"} alt="Cocoa craftsmanship" />
-          </div>
-          <div className="reveal tilt-3d">
-            <div className="tilt-3d-inner">
-              <span className="section-label">{data.titles?.story_label || 'Our Story'}</span>
-              <h2 className="section-title">{data.titles?.story || 'Crafted by One Hand, Loved by Thousands'}</h2>
-              <div className="divider"></div>
-              <p className="section-desc">{data.story?.p1 || 'Rare Cocoa is a freshly crafted, small-scale chocolate unit based in Vijayawada, Poranki. From carefully selected cocoa beans to the finished bar, every step is handled with artisanal care and deep passion.'}</p>
-              <br />
-              <p className="section-desc">{data.story?.p2 || 'Our pure cocoa butter and farm-to-bar chocolate reflect the true soul of cocoa — uncompromised quality and rich flavours.'}</p>
-              
-              <div className="stat-row">
-                {data.stats && data.stats.length > 0 ? data.stats.map((stat, i) => (
-                  <div className="stat" key={i}>
-                    <div className="stat-num">{stat.num}</div>
-                    <div className="stat-label">{stat.label}</div>
-                  </div>
-                )) : (
-                  <>
-                    <div className="stat"><div className="stat-num">340+</div><div className="stat-label">Creations</div></div>
-                    <div className="stat"><div className="stat-num">47.3K</div><div className="stat-label">Community</div></div>
-                    <div className="stat"><div className="stat-num">100%</div><div className="stat-label">Pure Cocoa</div></div>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="features-section" id="collections">
-        <div style={{textAlign: 'center'}} className="reveal">
-          <span className="section-label">{data.titles?.collections_label || 'Our Menu'}</span>
-          <h2 className="section-title">{data.titles?.collections || 'Craft Chocolate Menu'}</h2>
-          <div className="divider" style={{margin: '1rem auto'}}></div>
-          <p className="section-desc" style={{margin: '0 auto', textAlign: 'center'}}>Handcrafted with care. Choose your collection, pick your flavour.</p>
-        </div>
-        
-        {data.collections && data.collections.length > 0 && (
-          <>
-            <div className="col-tabs reveal">
-              {data.collections.map((c, i) => (
-                <button key={i} className={`col-tab ${activeCol === i ? 'active' : ''}`} onClick={() => setActiveCol(i)}>
-                  {c.tab}
-                </button>
-              ))}
-            </div>
-            <div>
-              {data.collections.map((c, i) => {
-                const flavors = (c.flavors || '').split('\n').filter(l => l.trim()).map((f, j) => {
-                  const parts = f.trim().split(' — ');
-                  let name = parts[0];
-                  const price = parts[1] || '';
-                  const isNew = name.indexOf('[NEW]') > -1;
-                  name = name.replace('[NEW]', '').trim();
-                  return (
-                    <div className="flavor-item" key={j}>
-                      <span className="flavor-num">{j + 1}</span>
-                      <span className="flavor-name">{name}{isNew && <span className="flavor-new" style={{marginLeft: 5}}>New</span>}</span>
-                      {price && <span className="flavor-price">₹{price}</span>}
-                    </div>
-                  );
-                });
-
-                const features = (c.features || '').split('\n').filter(l => l.trim()).map((f, j) => (
-                  <span key={j}>{f.trim()}</span>
-                ));
-
-                const promises = (c.promises || '').split('\n').filter(l => l.trim()).map((p, j) => {
-                  const parts = p.trim().split(' — ');
-                  return (
-                    <div className="promise" key={j}>
-                      <span className="promise-icon">{parts[1] || '✓'}</span>
-                      <div className="promise-text" dangerouslySetInnerHTML={{ __html: (parts[0] || p.trim()).replace(' ', '<br>') }}></div>
-                    </div>
-                  );
-                });
-
-                return (
-                  <div key={i} className={`col-card tilt-3d ${activeCol === i ? 'active' : ''}`}>
-                    <div className="tilt-3d-inner col-card-grid">
-                      <div className="col-img-side">
-                        <img src={c.img || 'https://images.unsplash.com/photo-1548907040-4baa42d10919?w=800&q=80'} alt={c.name} />
-                      </div>
-                      <div className="col-content-side">
-                        <div className="col-header">
-                          <div className="col-name">{c.name}</div>
-                          {c.badge && <div className="col-badge">{c.badge}</div>}
-                          <div className="col-price"><span>₹</span>{c.price}</div>
-                          <div className="col-detail">{c.weight}</div>
-                        </div>
-                        {c.subtitle && <div className="col-subtitle">{c.subtitle}</div>}
-                        <div className="flavor-grid">{flavors}</div>
-                        {features.length > 0 && <div className="col-features" style={{marginTop: '1rem'}}>{features}</div>}
-                        {promises.length > 0 && <div className="promise-row">{promises}</div>}
-                        {c.note && <div style={{marginTop: '1.5rem', textAlign: 'center', color: 'var(--gold)', fontFamily: '"Playfair Display", serif', fontStyle: 'italic'}}>{c.note}</div>}
-                        {c.tagline && <div style={{textAlign: 'center', marginTop: '1rem'}}><span className="col-tagline">{c.tagline}</span></div>}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </section>
-
-      <section id="products" className="slideshow-section">
-        <div style={{textAlign: 'center'}} className="reveal">
-          <span className="section-label">{data.titles?.slideshow_label || 'Our Products'}</span>
-          <h2 className="section-title">{data.titles?.slideshow || 'Premium Catalogue'}</h2>
-          <div className="divider" style={{margin: '1rem auto'}}></div>
-          <p className="section-desc" style={{margin: '0 auto', textAlign: 'center'}}>Every product is made with fine cocoa beans, pure cocoa butter, and zero preservatives.</p>
-        </div>
-        
-        {data.slides && data.slides.length > 0 && (
-          <div className="slideshow-wrapper reveal tilt-3d">
-            <div className="slideshow-container depth-shadow tilt-3d-inner" onMouseEnter={stopAutoPlay} onMouseLeave={startAutoPlay} onTouchStart={stopAutoPlay}>
-              <div className="slideshow-track" style={{ transform: `translateX(-${currentSlide * 100}%)` }}>
-                {data.slides.map((s, i) => (
-                  <div className="slide" key={i}>
-                    <img src={s.img} alt={s.title} />
-                    <div className="slide-overlay">
-                      <div className="slide-title">{s.title}</div>
-                      <div className="slide-desc">{s.desc}</div>
-                      <span className="slide-tag">{s.tag}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <button className="slidenav slidenav-prev" onClick={() => goToSlide(currentSlide - 1)} aria-label="Previous">&#8249;</button>
-              <button className="slidenav slidenav-next" onClick={() => goToSlide(currentSlide + 1)} aria-label="Next">&#8250;</button>
-            </div>
-            <div className="slidedots">
-              {data.slides.map((_, i) => (
-                <button key={i} className={`slidedot ${i === currentSlide ? 'active' : ''}`} onClick={() => goToSlide(i)} aria-label={`Go to slide ${i + 1}`}></button>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-
-      <section id="process">
-        <div style={{textAlign: 'center'}} className="reveal">
-          <span className="section-label">{data.titles?.journey_label || 'The Journey'}</span>
-          <h2 className="section-title">{data.titles?.journey || 'From Bean to Bar'}</h2>
-          <div className="divider" style={{margin: '1rem auto'}}></div>
-        </div>
-        <div className="process-steps">
-          {data.journey && data.journey.length > 0 ? data.journey.map((step, i) => (
-             <div className="step reveal tilt-3d" key={i}>
-               <div className="tilt-3d-inner">
-                 <div className="step-icon">
-                    {/* Simplified icon for all, or you could map specific SVG strings if they were saved */}
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/></svg>
-                 </div>
-                 <span className="step-num">PHASE 0{i+1}</span>
-                 <h3>{step.title}</h3>
-                 <p>{step.desc}</p>
-               </div>
-             </div>
-          )) : (
-            <>
-              <div className="step reveal tilt-3d"><div className="tilt-3d-inner"><div className="step-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8h-2c0-2.9-1-5-2-7-1.47 1.25-3.26 1.91-5 2a7 7 0 0 0-1 14z"/><path d="M7 16H5l-1 5h5l-1-5z"/></svg></div><span className="step-num">PHASE 01</span><h3>Sourcing</h3><p>Premium cocoa beans carefully selected from trusted ethical farms.</p></div></div>
-              <div className="step reveal tilt-3d"><div className="tilt-3d-inner"><div className="step-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.5 5 6.5 2 1.5 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.292 1-3a2.5 2.5 0 0 0 2.5 3.5z"/></svg></div><span className="step-num">PHASE 02</span><h3>Roasting</h3><p>Slow-roasted in small batches to unlock deep, complex aromatic profiles.</p></div></div>
-              <div className="step reveal tilt-3d"><div className="tilt-3d-inner"><div className="step-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></div><span className="step-num">PHASE 03</span><h3>Refining</h3><p>Stone-ground for 48 hours to achieve an incomparable silky-smooth texture.</p></div></div>
-              <div className="step reveal tilt-3d"><div className="tilt-3d-inner"><div className="step-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/><path d="M19 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/><path d="M5 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/><path d="M12 17c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/><path d="M7 8l10 8"/><path d="M7 16l10-8"/></svg></div><span className="step-num">PHASE 04</span><h3>Crafting</h3><p>Hand-tempered and poured into moulds for that signature perfect snap.</p></div></div>
-            </>
+    <main className="relative min-h-screen w-full overflow-x-hidden transition-colors duration-500 bg-[var(--background)] text-[var(--foreground)]">
+      <AnimatePresence>
+        {isLoading && <LoadingScreen onComplete={() => setIsLoading(false)} />}
+      </AnimatePresence>
+      {!isLoading && (
+        <>
+          <AudioEngine />
+          {pageState === "showcase" && (
+            <button
+              onClick={toggleTheme}
+              className="fixed top-6 right-6 z-50 flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 dark:border-white/10 bg-white/70 dark:bg-black/40 text-zinc-800 dark:text-white backdrop-blur-md transition-all duration-300 hover:border-brand-red/40 hover:bg-zinc-100 dark:hover:bg-black/60 active:scale-95 shadow-md"
+            >
+              {isDarkMode ? <Sun className="h-4 w-4 text-zinc-300" /> : <Moon className="h-4 w-4 text-zinc-800" />}
+            </button>
           )}
-        </div>
-      </section>
-
-      <section className="features-section" id="gallery">
-        <div style={{textAlign: 'center'}} className="reveal">
-          <span className="section-label">{data.titles?.gallery_label || 'Our Craft'}</span>
-          <h2 className="section-title">{data.titles?.gallery || 'Gallery'}</h2>
-          <div className="divider" style={{margin: '1rem auto'}}></div>
-        </div>
-        <div className="gallery-grid-admin">
-          {galleryImages.map((img, i) => (
-            <div key={i} className="gallery-item-admin tilt-3d reveal" onClick={handleGalleryClick}>
-              <img src={img} alt="Gallery" className="tilt-3d-inner" />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <div className="cta-banner reveal tilt-3d">
-          <div className="tilt-3d-inner">
-            <span className="section-label">{data.titles?.cta_label || 'Get in Touch'}</span>
-            <h2 className="section-title">{data.titles?.cta || 'Taste the Difference'}</h2>
-            <p className="section-desc">Ready for pure, handcrafted chocolate? Reach out for orders or collaborations.</p>
-            <a href="#contact" className="btn btn-primary">Contact Us</a>
-          </div>
-        </div>
-      </section>
-
-      <section id="contact">
-        <div style={{textAlign: 'center'}} className="reveal">
-          <span className="section-label">{data.titles?.contact_label || 'Reach Out'}</span>
-          <h2 className="section-title">{data.titles?.contact || 'Contact Us'}</h2>
-          <div className="divider" style={{margin: '1rem auto'}}></div>
-        </div>
-        <div className="contact-grid">
-          <div className="contact-info reveal">
-            <div className="contact-item"><div className="contact-icon">📍</div><div><h4>Location</h4><p>{data.contact?.location || 'Vijayawada, Poranki'}</p></div></div>
-            <div className="contact-item"><div className="contact-icon">📞</div><div><h4>Phone</h4><p>{data.contact?.phone || '+91 8121725892'}</p></div></div>
-            <div className="contact-item"><div className="contact-icon">📸</div><div><h4>Instagram</h4><p>{data.contact?.ig || '@rarecocoa'}</p></div></div>
-            <div className="contact-item"><div className="contact-icon">🕘</div><div><h4>Hours</h4><p>{data.contact?.hours || 'Mon - Sat, 9AM - 7PM'}</p></div></div>
-          </div>
-          <form className="contact-form reveal" onSubmit={(e) => { e.preventDefault(); alert('Thank you!'); }}>
-            <input type="text" placeholder="Your Name" required />
-            <input type="email" placeholder="Your Email" required />
-            <textarea placeholder="Your Message" required></textarea>
-            <button type="submit" className="btn btn-primary">Send Message</button>
-          </form>
-        </div>
-      </section>
-
-      <section className="qr-section">
-        <div className="reveal tilt-3d">
-          <div className="tilt-3d-inner">
-            <span className="section-label">{data.titles?.qr_label || 'Follow the Journey'}</span>
-            <h2 className="section-title">{data.titles?.qr || 'Scan to Follow Us'}</h2>
-            <p className="section-desc" style={{margin: '0 auto', textAlign: 'center'}}>Join our community of 47.3K chocolate lovers on Instagram.</p>
-            <a href="https://instagram.com/rarecocoa" target="_blank" rel="noreferrer" style={{textDecoration: 'none'}}>
-              <div className="qr-container">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https://www.instagram.com/rarecocoa/&color=C9A54E&bgcolor=FFFFFF" alt="Scan to follow @rarecocoa on Instagram" />
+        </>
+      )}
+      {!isLoading && (
+        <div className="relative w-full flex flex-col gap-24">
+          <header className="fixed top-0 left-0 w-full z-40 px-8 py-6 border-b border-zinc-200 dark:border-white/5 bg-white/85 dark:bg-black/70 backdrop-blur-xl transition-all duration-500">
+            <div className="max-w-7xl mx-auto flex items-center justify-between">
+              <div className="flex items-center gap-3 select-none">
+                <svg className="h-5 w-5 text-brand-red animate-pulse" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2L4 7v10l8 5 8-5V7L12 2zm0 3.2l5.5 3.4v6.8L12 18.8l-5.5-3.4V8.6L12 5.2z" />
+                </svg>
+                <div>
+                  <h1 className="font-futuristic text-[11px] font-black tracking-[0.3em] text-zinc-900 dark:text-white">MARLBORO</h1>
+                  <span className="text-[6px] block font-futuristic tracking-[0.4em] text-zinc-500 font-bold">INDIA COLLECTION</span>
+                </div>
               </div>
-            </a>
-            <div className="qr-handle">@rarecocoa</div>
-            <a href="https://instagram.com/rarecocoa" target="_blank" rel="noreferrer" className="ig-link" style={{marginTop: '1.5rem'}}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/></svg>
-              Follow on Instagram
-            </a>
-          </div>
-        </div>
-      </section>
+              <div className="hidden md:flex items-center gap-2 rounded-full border border-brand-red/20 bg-brand-red/5 px-3 py-1 text-[8px] font-futuristic text-brand-red tracking-[0.1em] animate-pulse">
+                <ShieldAlert className="h-3 w-3" />
+                <span>TOBACCO CAUSES CANCER - QUIT TODAY</span>
+              </div>
+            </div>
+          </header>
+          <AnimatePresence mode="wait">
+            {pageState === "showcase" ? (
+              <motion.div key="showcase-view" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="w-full flex flex-col gap-24 pt-20">
+                {/* Top Slider Pack Selector */}
+                <div className="w-full bg-zinc-100/50 dark:bg-black/20 border-b border-zinc-200 dark:border-white/5 py-4 mt-4 relative z-30 overflow-hidden select-none transition-colors duration-500">
+                  <div className="max-w-7xl mx-auto px-6 flex items-center justify-between gap-4">
+                    <button onClick={() => handleTopSliderScroll("left")} className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full bg-white dark:bg-white/5 border border-zinc-200 dark:border-white/5 text-zinc-600 dark:text-zinc-400 hover:text-brand-red transition-all duration-300">
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <div ref={topSliderRef} className="flex gap-4 overflow-x-auto no-scrollbar py-2 w-full snap-x scroll-smooth">
+                      {VARIANTS.map((v) => {
+                        const isSel = v.id === activeVariant.id;
+                        return (
+                          <button key={v.id} onClick={() => setActiveVariant(v)} className={`flex items-center gap-3 shrink-0 rounded-2xl border px-4 py-2.5 transition-all duration-500 text-left snap-start ${isSel ? "border-brand-red bg-brand-red/10 dark:bg-brand-red/10 shadow-[0_0_15px_rgba(195,15,22,0.1)] dark:shadow-[0_0_15px_rgba(195,15,22,0.15)]" : "border-zinc-200 dark:border-white/5 bg-white dark:bg-black/40 hover:border-zinc-300 dark:hover:border-white/15"}`}>
+                            <div className="h-5 w-5 rounded-md overflow-hidden flex items-center justify-center border border-zinc-200/50 dark:border-white/10" style={{ backgroundColor: v.primaryColor }}>
+                              <span className="text-[7px] font-bold text-white uppercase">{v.id.slice(0,2)}</span>
+                            </div>
+                            <div>
+                              <p className="text-[10px] font-black text-zinc-900 dark:text-white leading-none">{v.name}</p>
+                              <span className="text-[7px] text-zinc-500 dark:text-zinc-500 font-futuristic tracking-[0.1em] block mt-0.5 uppercase">{v.sub}</span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button onClick={() => handleTopSliderScroll("right")} className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full bg-white dark:bg-white/5 border border-zinc-200 dark:border-white/5 text-zinc-600 dark:text-zinc-400 hover:text-brand-red transition-all duration-300">
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+                {/* Hero View */}
+                <div className="relative h-[80vh] w-full flex items-center justify-center overflow-hidden border-b border-zinc-200 dark:border-white/5">
+                  <ThreeCanvas activeVariant={activeVariant} />
+                  <div className="absolute inset-x-0 bottom-[12%] z-10 text-center px-6 pointer-events-none select-none">
+                    <span className="text-[9px] font-futuristic tracking-[0.4em] text-brand-red glow-red-text mb-3 block uppercase font-bold">LUXURY BLEND</span>
+                    <h2 className="text-4xl sm:text-7xl font-extralight tracking-tight text-zinc-900 dark:text-white uppercase leading-none drop-shadow-sm dark:drop-shadow-xl">
+                      {activeVariant.name.split(" ")[0]}
+                      <span className="font-bold text-brand-red block tracking-widest text-3xl sm:text-5xl mt-2.5 glow-red-text">
+                        {activeVariant.name.split(" ").slice(1).join(" ")}
+                      </span>
+                    </h2>
+                    <p className="max-w-md mx-auto text-xs text-zinc-650 dark:text-zinc-400 font-light mt-6 leading-relaxed">{activeVariant.desc}</p>
+                  </div>
+                </div>
 
-      <footer>
-        <a href="#" className="nav-logo">{data.titles?.brand || 'Rare Cocoa™'}</a>
-        <p>© 2025 Rare Cocoa. All rights reserved.</p>
-        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
-          Created by lokeshmandla98@gmail.com
-        </p>
-      </footer>
-    </>
+                {/* Brand Selection Cards Section */}
+                <div className="relative w-full border-b border-zinc-200 dark:border-white/5 py-24 bg-gradient-to-b from-[#f7f7f9] to-[#eaeaea] dark:from-[#050505] to-[#080809] transition-colors duration-500">
+                  <BrandShowcase activeVariant={activeVariant} onChangeVariant={setActiveVariant} />
+                </div>
+
+                {/* Customizable Biological & Cost Calculator */}
+                <div className="relative w-full border-b border-zinc-200 dark:border-white/5 py-24 bg-gradient-to-b from-[#eaeaea] to-[#f7f7f9] dark:from-[#080809] to-[#050505] transition-colors duration-500">
+                  <Calculator activeVariant={activeVariant} onTransitionClick={handleTransitionToAwareness} />
+                </div>
+                <footer className="w-full border-t border-zinc-200 dark:border-white/5 bg-zinc-50 dark:bg-black py-16 px-8 relative z-10 transition-colors duration-500">
+                  <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
+                    <div className="flex items-center gap-2.5">
+                      <svg className="h-5 w-5 text-zinc-400 dark:text-zinc-700" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2L4 7v10l8 5 8-5V7L12 2z" />
+                      </svg>
+                      <p className="text-[9px] font-futuristic tracking-[0.25em] text-zinc-500 dark:text-zinc-700 uppercase font-semibold">MARLBORO INDIA MINIMAL SHOWCASE CONCEPT — 2026.</p>
+                    </div>
+                    <p className="text-[8px] font-futuristic tracking-[0.2em] text-brand-red max-w-sm text-center md:text-right leading-relaxed animate-pulse uppercase font-bold">STATUTORY WARNING: SMOKING CAUSES LUNG DISEASES AND CARDIOVASCULAR DAMAGES.</p>
+                  </div>
+                </footer>
+              </motion.div>
+            ) : (
+              <motion.div key="awareness-view" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="w-full pt-16">
+                <Awareness onBackClick={handleTransitionToShowcase} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <AwarenessTransition isActive={isTransitioning} onPeak={handleTransitionPeak} onComplete={handleTransitionComplete} />
+        </div>
+      )}
+    </main>
   );
 }
